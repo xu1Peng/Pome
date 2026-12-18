@@ -3,9 +3,11 @@ import SwiftUI
 struct HomeView: View {
     @ObservedObject private var poemService = PoemService.shared
     let onSelectPoem: (Poem) -> Void
+    let onSelectCollection: (PoemCollection) -> Void
 
-    init(onSelectPoem: @escaping (Poem) -> Void = { _ in }) {
+    init(onSelectPoem: @escaping (Poem) -> Void = { _ in }, onSelectCollection: @escaping (PoemCollection) -> Void = { _ in }) {
         self.onSelectPoem = onSelectPoem
+        self.onSelectCollection = onSelectCollection
     }
 
     var body: some View {
@@ -49,29 +51,12 @@ struct HomeView: View {
                                 .padding(.horizontal, AppTheme.spacing_lg)
 
                             VStack(spacing: AppTheme.spacing_md) {
-                                CategoryItemView(
-                                    icon: "sun.max.fill",
-                                    title: "四季流转",
-                                    hasArrow: true
-                                )
-
-                                CategoryItemView(
-                                    icon: "moon.fill",
-                                    title: "晓月",
-                                    hasArrow: true
-                                )
-
-                                CategoryItemView(
-                                    icon: "triangle.fill",
-                                    title: "边塞诗",
-                                    hasArrow: true
-                                )
-
-                                CategoryItemView(
-                                    icon: "book.fill",
-                                    title: "豪放派诗选",
-                                    hasArrow: true
-                                )
+                                ForEach(PoemCollection.allCases) { collection in
+                                    Button { onSelectCollection(collection) } label: {
+                                        CategoryItemView(icon: collection.icon, title: collection.title, subtitle: collection.subtitle)
+                                    }
+                                    .buttonStyle(PlainButtonStyle())
+                                }
                             }
                             .padding(.horizontal, AppTheme.spacing_lg)
                         }
@@ -85,6 +70,52 @@ struct HomeView: View {
         .onAppear {
             if poemService.poems.isEmpty {
                 poemService.loadLocalPoems()
+            }
+        }
+    }
+}
+
+enum PoemCollection: String, CaseIterable, Identifiable {
+    case seasons, moon, frontier, bold
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .seasons: return "四季流转"
+        case .moon: return "晓月"
+        case .frontier: return "边塞诗"
+        case .bold: return "豪放派诗选"
+        }
+    }
+    var subtitle: String {
+        switch self {
+        case .seasons: return "春花秋月，四时风物"
+        case .moon: return "月色入诗，寄意悠远"
+        case .frontier: return "大漠孤烟，边地豪情"
+        case .bold: return "纵横开阖，气象万千"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .seasons: return "sun.max.fill"
+        case .moon: return "moon.fill"
+        case .frontier: return "mountain.2.fill"
+        case .bold: return "book.fill"
+        }
+    }
+    func poems(from poems: [Poem]) -> [Poem] {
+        let terms: [String]
+        switch self {
+        case .seasons: terms = ["春", "夏", "秋", "冬"]
+        case .moon: terms = ["月", "明", "夜"]
+        case .frontier: terms = ["边塞", "边疆", "塞", "关"]
+        case .bold: terms = ["豪放", "苏轼", "辛弃疾"]
+        }
+        return poems.filter { poem in
+            let text = ([poem.title, poem.content] + (poem.tags ?? [])).joined(separator: " ")
+            return terms.contains { term in
+                if self == .bold { return text.localizedCaseInsensitiveContains(term) }
+                return (poem.tags ?? []).contains(where: { $0.localizedCaseInsensitiveContains(term) })
+                    || poem.title.localizedCaseInsensitiveContains(term)
             }
         }
     }
@@ -172,7 +203,7 @@ struct RecommendedPoemCard: View {
 struct CategoryItemView: View {
     let icon: String
     let title: String
-    let hasArrow: Bool
+    var subtitle: String = ""
 
     var body: some View {
         HStack(spacing: AppTheme.spacing_md) {
@@ -184,16 +215,14 @@ struct CategoryItemView: View {
                 .background(Color(red: 0.95, green: 0.92, blue: 0.88))
                 .cornerRadius(AppTheme.cornerRadius_md)
 
-            Text(title)
-                .font(.body)
-                .foregroundColor(AppTheme.textPrimary)
+            VStack(alignment: .leading, spacing: AppTheme.spacing_xs) {
+                Text(title).font(.body.weight(.semibold)).foregroundColor(AppTheme.textPrimary)
+                if !subtitle.isEmpty { Text(subtitle).font(.caption).foregroundColor(AppTheme.textSecondary) }
+            }
 
             Spacer()
 
-            if hasArrow {
-                Image(systemName: "chevron.right")
-                    .foregroundColor(AppTheme.textSecondary)
-            }
+            Image(systemName: "chevron.right").foregroundColor(AppTheme.textSecondary)
         }
         .padding(AppTheme.spacing_md)
         .background(AppTheme.cardBackground)

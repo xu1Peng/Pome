@@ -2,6 +2,11 @@ import AVFoundation
 import SwiftUI
 import UIKit
 
+private enum ReaderPreferences {
+    static var fontSize: CGFloat { CGFloat(UserDefaults.standard.double(forKey: "pome.reader.fontSize") == 0 ? 23 : UserDefaults.standard.double(forKey: "pome.reader.fontSize")) }
+    static var usesSerif: Bool { UserDefaults.standard.object(forKey: "pome.reader.serif") as? Bool ?? true }
+}
+
 struct PoemDetailView: View {
     let poem: Poem
 
@@ -154,7 +159,7 @@ struct PoemDetailView: View {
             VStack(spacing: 18) {
                 ForEach(poemLines.indices, id: \.self) { index in
                     Text(poemLines[index])
-                        .font(.system(size: 23, weight: .regular, design: .serif))
+                        .font(.system(size: ReaderPreferences.fontSize, weight: .regular, design: ReaderPreferences.usesSerif ? .serif : .default))
                         .foregroundColor(AppTheme.textPrimary)
                         .lineSpacing(10)
                         .multilineTextAlignment(.center)

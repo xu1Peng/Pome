@@ -20,6 +20,7 @@ class PoemViewController: UIViewController {
 
         // 设置导航控制器代理
         navigationController?.delegate = self
+        NotificationCenter.default.addObserver(self, selector: #selector(openPoemFromNotification(_:)), name: .openPoemFromDailyNotification, object: nil)
 
         // 嵌入 SwiftUI 视图
         embedHomeView()
@@ -27,9 +28,11 @@ class PoemViewController: UIViewController {
 
     private func embedHomeView() {
         // 创建 SwiftUI 视图
-        let homeView = HomeView { [weak self] poem in
+        let homeView = HomeView(onSelectPoem: { [weak self] poem in
             self?.showPoemDetail(poem)
-        }
+        }, onSelectCollection: { [weak self] collection in
+            self?.showCollection(collection)
+        })
         let hostingController = UIHostingController(rootView: homeView)
 
         // 保存引用
@@ -63,10 +66,24 @@ class PoemViewController: UIViewController {
         present(hostingController, animated: true)
     }
 
+    @objc private func openPoemFromNotification(_ notification: Notification) {
+        guard let poemID = notification.object as? String,
+              let poem = LearningPoemCatalog.poems(for: .middle).first(where: { $0.id == poemID })
+                ?? LearningPoemCatalog.poems(for: .high).first(where: { $0.id == poemID }) else { return }
+        tabBarController?.selectedIndex = 0
+        showPoemDetail(poem)
+    }
+
     private func showPoemDetail(_ poem: Poem) {
         let detailView = PoemDetailView(poem: poem)
         let hostingController = UIHostingController(rootView: detailView)
         hostingController.title = poem.title
+        hostingController.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(hostingController, animated: true)
+    }
+
+    private func showCollection(_ collection: PoemCollection) {
+        let hostingController = UIHostingController(rootView: PoemListView(title: collection.title, mode: .collection(collection)))
         hostingController.hidesBottomBarWhenPushed = true
         navigationController?.pushViewController(hostingController, animated: true)
     }

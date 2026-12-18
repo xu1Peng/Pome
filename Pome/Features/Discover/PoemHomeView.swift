@@ -91,17 +91,13 @@ struct SearchView: View {
             return []
         }
 
-        let titleResults = poemService.getPoemsByTitle(keyword: keyword)
-        let authorResults = poemService.getPoemsByAuthor(author: keyword)
-        let contentResults = poemService.getPoemsByContent(keyword: keyword)
-        var seenIDs = Set<String>()
-
-        return (titleResults + authorResults + contentResults)
-            .filter { poem in
-                seenIDs.insert(poem.id).inserted
-            }
-            .prefix(20)
-            .map { $0 }
+        return poemService.poems.filter { poem in
+            poem.title.localizedCaseInsensitiveContains(keyword)
+                || poem.writer.localizedCaseInsensitiveContains(keyword)
+                || poem.dynasty.localizedCaseInsensitiveContains(keyword)
+                || poem.content.localizedCaseInsensitiveContains(keyword)
+                || (poem.tags ?? []).contains(where: { $0.localizedCaseInsensitiveContains(keyword) })
+        }.prefix(100).map { $0 }
     }
 
     var body: some View {
@@ -114,6 +110,14 @@ struct SearchView: View {
 
                     TextField("输入关键词搜索", text: $searchText)
                         .foregroundColor(AppTheme.textPrimary)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+
+                    if !searchText.isEmpty {
+                        Button("清除") { searchText = "" }
+                            .font(.caption)
+                            .foregroundColor(AppTheme.primaryColor)
+                    }
                 }
                 .padding(AppTheme.spacing_md)
                 .background(AppTheme.backgroundColor)

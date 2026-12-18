@@ -19,6 +19,7 @@
 		A8D484F02E17AC3000AA5A8D /* Poem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D484EA2E17AC3000AA5A8D /* Poem.swift */; };
 		A8D485002E17AC3000AA5A8D /* PoemResourceLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D484FE2E17AC3000AA5A8D /* PoemResourceLoader.swift */; };
 		A8D485012E17AC3000AA5A8D /* FavoritePoemStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D484FF2E17AC3000AA5A8D /* FavoritePoemStore.swift */; };
+		D411A2C8A5F7461E9C701B91 /* DailyPoemNotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = D411A2C8A5F7461E9C701B90 /* DailyPoemNotificationManager.swift */; };
 		A8D484F12E17AC3000AA5A8D /* PoemHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D484EB2E17AC3000AA5A8D /* PoemHomeView.swift */; };
 		A8D484F62E17AC3300AA5A8D /* LearningModuleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D484F72E17AC3300AA5A8D /* LearningModuleView.swift */; };
 		A8D4850D2E17AC4000AA5A8D /* tangshi300.json in Resources */ = {isa = PBXBuildFile; fileRef = A8D485082E17AC4000AA5A8D /* tangshi300.json */; };
@@ -69,6 +70,7 @@
 		A8D484ED2E17AC3000AA5A8D /* PoemView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoemView.swift; sourceTree = "<group>"; };
 		A8D484FE2E17AC3000AA5A8D /* PoemResourceLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoemResourceLoader.swift; sourceTree = "<group>"; };
 		A8D484FF2E17AC3000AA5A8D /* FavoritePoemStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritePoemStore.swift; sourceTree = "<group>"; };
+		D411A2C8A5F7461E9C701B90 /* DailyPoemNotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyPoemNotificationManager.swift; sourceTree = "<group>"; };
 		A8D484F32E17AC3100AA5A8D /* PoemDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoemDetailView.swift; sourceTree = "<group>"; };
 		A8D484F42E17AC3200AA5A8D /* PoemListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoemListView.swift; sourceTree = "<group>"; };
 		A8D484F72E17AC3300AA5A8D /* LearningModuleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningModuleView.swift; sourceTree = "<group>"; };
@@ -224,6 +226,7 @@
 				A8D484EC2E17AC3000AA5A8D /* PoemService.swift */,
 				A8D484FE2E17AC3000AA5A8D /* PoemResourceLoader.swift */,
 				A8D484FF2E17AC3000AA5A8D /* FavoritePoemStore.swift */,
+				D411A2C8A5F7461E9C701B90 /* DailyPoemNotificationManager.swift */,
 				A8D484ED2E17AC3000AA5A8D /* PoemView.swift */,
 				A8D484F32E17AC3100AA5A8D /* PoemDetailView.swift */,
 				FA46C7C2499F485482AE119F /* Theme.swift */,
@@ -407,6 +410,7 @@
 				A8D484F02E17AC3000AA5A8D /* Poem.swift in Sources */,
 				A8D485002E17AC3000AA5A8D /* PoemResourceLoader.swift in Sources */,
 				A8D485012E17AC3000AA5A8D /* FavoritePoemStore.swift in Sources */,
+				D411A2C8A5F7461E9C701B91 /* DailyPoemNotificationManager.swift in Sources */,
 				A8D484F12E17AC3000AA5A8D /* PoemHomeView.swift in Sources */,
 				A8D484F62E17AC3300AA5A8D /* LearningModuleView.swift in Sources */,
 				3D6C3B33EB4842E6B1D14279 /* Theme.swift in Sources */,

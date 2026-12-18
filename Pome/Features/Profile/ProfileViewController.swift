@@ -61,10 +61,9 @@ class ProfileViewController: UIViewController {
     // MARK: - Properties
     private let menuItems = [
         ("我的收藏", "heart.fill"),
-        ("编辑资料", "square.and.pencil"),
         ("设置", "gearshape"),
         ("关于我们", "info.circle"),
-        ("用户协议", "doc.text")
+        ("隐私与数据", "hand.raised")
     ]
 
     // MARK: - Lifecycle
@@ -131,11 +130,6 @@ class ProfileViewController: UIViewController {
         ])
     }
 
-    private func showUnavailableAlert(for title: String) {
-        let alert = UIAlertController(title: title, message: "该功能正在完善中", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "知道了", style: .default))
-        present(alert, animated: true)
-    }
 }
 
 // MARK: - UITableViewDelegate & UITableViewDataSource
@@ -161,12 +155,114 @@ extension ProfileViewController: UITableViewDelegate, UITableViewDataSource {
             hostingController.hidesBottomBarWhenPushed = true
             navigationController?.pushViewController(hostingController, animated: true)
         } else {
-            showUnavailableAlert(for: title)
+            let page = ProfileInfoView(title: title)
+            let hostingController = UIHostingController(rootView: page)
+            hostingController.hidesBottomBarWhenPushed = true
+            navigationController?.pushViewController(hostingController, animated: true)
         }
     }
 
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         return 56
+    }
+}
+
+private struct ProfileInfoView: View {
+    let title: String
+    @AppStorage("pome.reader.fontSize") private var fontSize = 23.0
+    @AppStorage("pome.reader.serif") private var usesSerif = true
+    @State private var dailyPoemNotifications = DailyPoemNotificationManager.shared.isEnabled
+    @State private var notificationMessage: String?
+    @State private var notificationPermissionDenied = false
+
+    var body: some View {
+        Group {
+            if title == "设置" {
+                Form {
+                    Section("阅读体验") {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("正文大小：\(Int(fontSize))")
+                            Slider(value: $fontSize, in: 18...32, step: 1)
+                                .tint(AppTheme.primaryColor)
+                        }
+                        Toggle("使用衬线字体", isOn: $usesSerif)
+                            .tint(AppTheme.primaryColor)
+                    }
+                    Section("应用") {
+                        LabeledContent("诗词数量", value: "\(PoemService.shared.poems.count) 首")
+                    }
+                    Section("每日提醒") {
+                        Toggle("每天早上 9 点推送一篇古文", isOn: $dailyPoemNotifications)
+                            .tint(AppTheme.primaryColor)
+                            .onChange(of: dailyPoemNotifications) { enabled in
+                                DailyPoemNotificationManager.shared.setEnabled(enabled) { granted in
+                                    DispatchQueue.main.async {
+                                        dailyPoemNotifications = granted
+                                        notificationPermissionDenied = enabled && !granted
+                                        notificationMessage = enabled && !granted ? "通知权限未开启，请在系统设置中允许 Pome 发送通知。" : nil
+                                    }
+                                }
+                            }
+                        Text("内容从初中和高中学习篇目中按天轮换选择。")
+                            .font(.caption)
+                            .foregroundColor(AppTheme.textSecondary)
+                        if notificationPermissionDenied {
+                            Button("前往系统设置开启通知") { openNotificationSettings() }
+                        }
+                    }
+                }
+                .onAppear(perform: refreshNotificationAuthorization)
+                .alert("通知设置", isPresented: Binding(get: { notificationMessage != nil }, set: { if !$0 { notificationMessage = nil } })) {
+                    Button("知道了", role: .cancel) { notificationMessage = nil }
+                } message: {
+                    Text(notificationMessage ?? "")
+                }
+            } else if title == "隐私与数据" {
+                List {
+                    Section("本地数据") {
+                        Text("收藏和阅读设置保存在此设备。本应用无需创建账号即可使用内置诗词、搜索、学习与收藏功能。")
+                    }
+                    Section("网络服务") {
+                        Text("联网时可获取今日诗词推荐；网络不可用时，仍可使用已内置的诗词内容。")
+                    }
+                    Section("数据管理") {
+                        Button("清空本地缓存诗词") { PoemService.shared.clearLocalCache() }
+                            .foregroundColor(.red)
+                    }
+                }
+            } else {
+                List {
+                    Section("Pome") {
+                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
+                        Text("一款用于阅读、发现、学习和收藏中国古典诗词的应用。")
+                    }
+                    Section("内容说明") {
+                        Text("诗词内容来自应用内置诗集与今日诗词服务。发布前请确认所用文本、译注及服务条款符合各自授权要求。")
+                    }
+                }
+            }
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .background(AppTheme.backgroundColor)
+    }
+
+    private func refreshNotificationAuthorization() {
+        DailyPoemNotificationManager.shared.authorizationStatus { status in
+            DispatchQueue.main.async {
+                notificationPermissionDenied = status == .denied
+                if status == .denied {
+                    dailyPoemNotifications = false
+                } else {
+                    dailyPoemNotifications = DailyPoemNotificationManager.shared.isEnabled
+                }
+            }
+        }
+    }
+
+    private func openNotificationSettings() {
+        guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
+        UIApplication.shared.open(url)
     }
 }
 

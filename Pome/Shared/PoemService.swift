@@ -24,6 +24,7 @@ class PoemService: ObservableObject {
     private let networkMonitor = NWPathMonitor()
     private var isConnected = true
     private let maxRetries = 3
+    private var didLoadResources = false
     
     init() {
         // 设置网络监控
@@ -46,6 +47,7 @@ class PoemService: ObservableObject {
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 self.mergePoems(newPoems)
+                self.didLoadResources = true
                 debugLog("加载内置诗词 \(newPoems.count) 首，当前共有 \(self.poems.count) 首")
             }
         }
@@ -73,6 +75,12 @@ class PoemService: ObservableObject {
         }
         
         let fileURL = documentsDirectory.appendingPathComponent(localPoemFilename)
+
+        if !didLoadResources {
+            // Resource loading is asynchronous. Do not let an early empty result trigger a
+            // network-only fallback or overwrite the in-memory bundled catalog.
+            return
+        }
         
         if FileManager.default.fileExists(atPath: fileURL.path) {
             do {
@@ -295,6 +303,13 @@ class PoemService: ObservableObject {
         }
     }
 
+    func clearLocalCache() {
+        guard let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let fileURL = documentsDirectory.appendingPathComponent(localPoemFilename)
+        try? FileManager.default.removeItem(at: fileURL)
+        poems = PoemResourceLoader.loadBundledPoems()
+    }
+
     private func mergePoems(_ newPoems: [Poem], preferIncoming: Bool = false) {
         guard !newPoems.isEmpty else { return }
 
@@ -409,13 +424,15 @@ class PoemService: ObservableObject {
     func getDailyRecommendations() -> [Poem] {
         let recommendationLimit = 10
 
-        guard !poems.isEmpty else {
-            return Self.dailyRecommendations
-        }
+        let calendar = Calendar(identifier: .gregorian)
+        let day = calendar.ordinality(of: .day, in: .era, for: Date()) ?? 1
+        let source = poems.isEmpty ? Self.dailyRecommendations : poems
+        guard !source.isEmpty else { return [] }
 
-        let existingIDs = Set(poems.map(\.id))
-        let fallbackPoems = Self.dailyRecommendations.filter { !existingIDs.contains($0.id) }
-        return Array((poems + fallbackPoems).prefix(recommendationLimit))
+        let start = day % source.count
+        return (0..<min(recommendationLimit, source.count)).map { offset in
+            source[(start + offset) % source.count]
+        }
     }
 
     // 获取随机诗词
@@ -428,22 +445,26 @@ class PoemService: ObservableObject {
     
     // 根据作者筛选诗词
     func getPoemsByAuthor(author: String) -> [Poem] {
-        return poems.filter { $0.writer.contains(author) }
+        let query = author.trimmingCharacters(in: .whitespacesAndNewlines)
+        return poems.filter { $0.writer.localizedCaseInsensitiveContains(query) }
     }
     
     // 根据朝代筛选诗词
     func getPoemsByDynasty(dynasty: String) -> [Poem] {
-        return poems.filter { $0.dynasty.contains(dynasty) }
+        let query = dynasty.trimmingCharacters(in: .whitespacesAndNewlines)
+        return poems.filter { $0.dynasty.localizedCaseInsensitiveContains(query) }
     }
     
     // 根据标题关键词筛选诗词
     func getPoemsByTitle(keyword: String) -> [Poem] {
-        return poems.filter { $0.title.contains(keyword) }
+        let query = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
+        return poems.filter { $0.title.localizedCaseInsensitiveContains(query) }
     }
     
     // 根据内容关键词筛选诗词
     func getPoemsByContent(keyword: String) -> [Poem] {
-        return poems.filter { $0.content.contains(keyword) }
+        let query = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
+        return poems.filter { $0.content.localizedCaseInsensitiveContains(query) }
     }
     
     // 根据标签筛选诗词
