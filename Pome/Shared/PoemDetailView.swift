@@ -14,6 +14,7 @@ struct PoemDetailView: View {
     @ObservedObject private var favoriteStore = FavoritePoemStore.shared
     @State private var selectedSectionID = "注释"
     @State private var showCopiedToast = false
+    @State private var navigationController: UINavigationController?
 
     private var isFavorite: Bool {
         favoriteStore.isFavorite(poem)
@@ -46,11 +47,7 @@ struct PoemDetailView: View {
                 icon: "sparkles",
                 content: poem.shangxi
             ),
-            PoemDetailSectionData(
-                title: "作者",
-                icon: "person.text.rectangle",
-                content: authorBio(writer: poem.writer, dynasty: poem.dynasty)
-            )
+            PoemDetailSectionData(title: "作者", icon: "person.text.rectangle", content: authorBiography(for: poem.writer))
         ]
         .filter { !$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
@@ -90,6 +87,11 @@ struct PoemDetailView: View {
         .onDisappear {
             speechController.stop()
         }
+        .background(
+            NavigationControllerReader { navigationController in
+                self.navigationController = navigationController
+            }
+        )
     }
 
     private var coverHeader: some View {
@@ -191,6 +193,42 @@ struct PoemDetailView: View {
 
     private var sectionTabs: some View {
         VStack(alignment: .leading, spacing: AppTheme.spacing_md) {
+            Button(action: showTranslation) {
+                HStack(spacing: AppTheme.spacing_sm) {
+                    Image(systemName: "character.book.closed")
+                    Text("译文")
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(AppTheme.primaryColor)
+                .padding(AppTheme.spacing_lg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(AppTheme.cardBackground)
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius_lg, style: .continuous))
+                .shadow(color: AppTheme.shadowColor.opacity(0.45), radius: 6, x: 0, y: 2)
+            }
+            .buttonStyle(PlainButtonStyle())
+
+            Button(action: showAuthorBiography) {
+                HStack(spacing: AppTheme.spacing_sm) {
+                    Image(systemName: "person.text.rectangle")
+                    Text("作者生平")
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(AppTheme.primaryColor)
+                .padding(AppTheme.spacing_lg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(AppTheme.cardBackground)
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius_lg, style: .continuous))
+                .shadow(color: AppTheme.shadowColor.opacity(0.45), radius: 6, x: 0, y: 2)
+            }
+            .buttonStyle(PlainButtonStyle())
+
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: AppTheme.spacing_sm) {
                     ForEach(availableSections) { section in
@@ -317,20 +355,146 @@ struct PoemDetailView: View {
         }
     }
 
-    private func authorBio(writer: String, dynasty: String) -> String {
-        let authorBios: [String: String] = [
-            "李白": "李白（701年-762年），字太白，号青莲居士，唐代浪漫主义诗人，后人誉为“诗仙”。其诗想象瑰丽，气势奔放，语言明净自然。",
-            "杜甫": "杜甫（712年-770年），字子美，自号少陵野老，唐代现实主义诗人，后世称为“诗圣”。其诗沉郁顿挫，关切时代与民生。",
-            "王维": "王维（701年-761年），字摩诘，唐代诗人、画家。其诗兼具画意与禅意，尤以山水田园诗见长。",
-            "白居易": "白居易（772年-846年），字乐天，号香山居士，唐代诗人。其诗题材广泛，语言平易，常关注现实人生。",
-            "孟浩然": "孟浩然（689年-740年），唐代山水田园派诗人，与王维并称“王孟”。其诗清淡自然，意境悠远。",
-            "王之涣": "王之涣（688年-742年），唐代诗人，善写边塞与登临之作，语言开阔明朗。",
-            "柳宗元": "柳宗元（773年-819年），字子厚，唐代文学家、思想家，唐宋八大家之一。",
-            "骆宾王": "骆宾王（约638年-684年），字观光，初唐四杰之一，诗文清俊有力。",
-            "李绅": "李绅（772年-846年），字公垂，唐代诗人，以反映农事艰辛的《悯农》诗广为流传。"
-        ]
+    private func showTranslation() {
+        let hostingController = UIHostingController(rootView: PoemTranslationView(poem: poem))
+        hostingController.title = "译文"
+        hostingController.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(hostingController, animated: true)
+    }
 
-        return authorBios[writer] ?? "\(writer)，\(dynasty)诗人。其作品在中国古典文学中具有独特的审美价值，常被后人传诵与学习。"
+    private func showAuthorBiography() {
+        let hostingController = UIHostingController(rootView: AuthorBiographyView(writer: poem.writer, dynasty: poem.dynasty))
+        hostingController.title = "作者生平"
+        hostingController.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(hostingController, animated: true)
+    }
+
+    private func authorBiography(for writer: String) -> String? {
+        AuthorBiographyView.biographies[writer]
+    }
+}
+
+private struct PoemTranslationView: View {
+    let poem: Poem
+
+    private var translation: String {
+        poem.translation?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AppTheme.spacing_lg) {
+                VStack(alignment: .leading, spacing: AppTheme.spacing_sm) {
+                    Text(poem.title)
+                        .font(.system(size: 30, weight: .semibold, design: .serif))
+                        .foregroundColor(AppTheme.textPrimary)
+                    Text("\(poem.dynasty) · \(poem.writer)")
+                        .font(.subheadline)
+                        .foregroundColor(AppTheme.textSecondary)
+                }
+
+                if translation.isEmpty {
+                    VStack(spacing: AppTheme.spacing_md) {
+                        Image(systemName: "character.book.closed")
+                            .font(.system(size: 34))
+                            .foregroundColor(AppTheme.primaryColor)
+                        Text("还没有译文")
+                            .font(.headline)
+                            .foregroundColor(AppTheme.textPrimary)
+                        Text("这首诗词的译文暂未收录。")
+                            .font(.subheadline)
+                            .foregroundColor(AppTheme.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 44)
+                    .background(AppTheme.cardBackground)
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius_lg, style: .continuous))
+                } else {
+                    Text(translation)
+                        .font(.system(size: 18))
+                        .foregroundColor(AppTheme.textPrimary)
+                        .lineSpacing(9)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(AppTheme.spacing_lg)
+                        .background(AppTheme.cardBackground)
+                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius_lg, style: .continuous))
+                }
+            }
+            .padding(AppTheme.spacing_lg)
+        }
+        .background(AppTheme.backgroundColor.ignoresSafeArea())
+        .navigationTitle("译文")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct AuthorBiographyView: View {
+    let writer: String
+    let dynasty: String
+
+    static let biographies: [String: String] = [
+        "李白": "李白（701—762），字太白，号青莲居士，唐代浪漫主义诗人。其诗想象奇特、气势奔放，善以夸张和瑰丽意象表达情感，后世誉为“诗仙”。代表作有《蜀道难》《将进酒》《静夜思》等。",
+        "杜甫": "杜甫（712—770），字子美，自号少陵野老，唐代现实主义诗人。其作品广泛记录时代动荡与民生疾苦，格律严谨、感情深沉，后世尊为“诗圣”。代表作有“三吏”“三别”及《登高》《春望》等。",
+        "王维": "王维（约701—761），字摩诘，唐代诗人、画家。其山水田园诗善于营造清幽空灵的意境，常被概括为“诗中有画，画中有诗”。代表作有《山居秋暝》《使至塞上》《九月九日忆山东兄弟》等。",
+        "白居易": "白居易（772—846），字乐天，号香山居士，唐代现实主义诗人。他主张诗歌关注现实、语言通俗易懂，作品题材广泛。代表作有《长恨歌》《琵琶行》《赋得古原草送别》等。",
+        "孟浩然": "孟浩然（689—740），唐代山水田园诗人，与王维并称“王孟”。其诗多写山林隐逸与行旅感受，语言自然清淡、意境悠远。代表作有《春晓》《过故人庄》等。",
+        "王之涣": "王之涣（688—742），唐代诗人。现存诗作不多，边塞与登临题材尤为著名，风格开阔明朗。代表作有《登鹳雀楼》《凉州词》等。",
+        "柳宗元": "柳宗元（773—819），字子厚，唐代文学家、思想家，唐宋八大家之一。他的山水游记观察细致、笔意清峻，也以寓言和政论文见长。代表作有《江雪》《小石潭记》等。",
+        "骆宾王": "骆宾王（约619—约687），字观光，唐代诗人，与王勃、杨炯、卢照邻并称“初唐四杰”。其诗文题材广泛，语言清俊有力，代表作有《咏鹅》《在狱咏蝉》等。",
+        "李绅": "李绅（约772—846），字公垂，唐代诗人。其《悯农》诗以简练明白的语言描写农事辛劳、劝人珍惜粮食，流传广泛。",
+        "苏轼": "苏轼（1037—1101），字子瞻，号东坡居士，北宋文学家、书画家。其诗、词、文皆有重要成就，词风兼具豪放与婉约，作品常见旷达胸襟和深刻思考。代表作有《念奴娇·赤壁怀古》《水调歌头》等。",
+        "辛弃疾": "辛弃疾（1140—1207），字幼安，号稼轩，南宋词人。其词题材广阔，常抒写报国理想与时代感慨，风格豪迈沉郁，是豪放词的重要代表。代表作有《永遇乐·京口北固亭怀古》《青玉案·元夕》等。",
+        "陶渊明": "陶渊明（约365—427），又名潜，字元亮，东晋诗人。他不慕仕途、亲近田园，诗歌质朴自然，对后世田园诗影响深远。代表作有《归园田居》《饮酒》等。",
+        "屈原": "屈原（约前340—前278），战国时期楚国诗人、政治家，是中国文学史上有文献记载的重要诗人之一。《离骚》以丰富想象和香草美人意象表达理想与忧思，屈原作品构成《楚辞》的重要篇章。",
+        "王昌龄": "王昌龄（约698—756），字少伯，唐代诗人。其七言绝句尤为出色，边塞诗气势雄浑，送别与闺怨题材也写得含蓄深婉。代表作有《出塞》《从军行》《芙蓉楼送辛渐》等。"
+    ]
+
+    private var biography: String? { Self.biographies[writer] }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AppTheme.spacing_lg) {
+                VStack(alignment: .leading, spacing: AppTheme.spacing_sm) {
+                    Text(writer)
+                        .font(.system(size: 32, weight: .semibold, design: .serif))
+                        .foregroundColor(AppTheme.textPrimary)
+                    Text("\(dynasty) · 作者生平")
+                        .font(.subheadline)
+                        .foregroundColor(AppTheme.textSecondary)
+                }
+
+                if let biography {
+                    Text(biography)
+                        .font(.system(size: 18))
+                        .foregroundColor(AppTheme.textPrimary)
+                        .lineSpacing(9)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(AppTheme.spacing_lg)
+                        .background(AppTheme.cardBackground)
+                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius_lg, style: .continuous))
+                } else {
+                    VStack(spacing: AppTheme.spacing_md) {
+                        Image(systemName: "person.text.rectangle")
+                            .font(.system(size: 34))
+                            .foregroundColor(AppTheme.primaryColor)
+                        Text("还没有作者生平资料")
+                            .font(.headline)
+                            .foregroundColor(AppTheme.textPrimary)
+                        Text("这位作者的详细介绍暂未收录。")
+                            .font(.subheadline)
+                            .foregroundColor(AppTheme.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 44)
+                    .background(AppTheme.cardBackground)
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius_lg, style: .continuous))
+                }
+            }
+            .padding(AppTheme.spacing_lg)
+        }
+        .background(AppTheme.backgroundColor.ignoresSafeArea())
+        .navigationTitle("作者生平")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
